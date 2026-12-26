@@ -37,6 +37,7 @@ export async function render({ api }) {
     const setupCard = h('section', { class: 'card stack', 'aria-label': 'Дети и компьютеры' },
       h('ul', { class: 'list nav-list' },
         link('children', 'Дети', children.length ? children.map((c) => c.name).join(', ') : 'Пока никого — добавь'),
+        link('groups', 'Группы и режимы', 'Группы приложений и режимы блокировки, напр. «Учёба»'),
         link('devices', 'Компьютеры',
           devices.length ? `${devices.length} · установка, учётки Windows, журнал` : 'Пока нет — добавь, чтобы установить на ПК',
           attention ? `нужно внимание: ${attention}` : null)));

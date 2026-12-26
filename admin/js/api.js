@@ -184,7 +184,7 @@ export const api = {
   /** Blocks still in force; empty on servers without app_blocks (before 017). */
   async listAppBlocks() {
     try {
-      return unwrap(await sb.from('app_blocks').select('id,child_id,group_name,until')
+      return unwrap(await sb.from('app_blocks').select('id,child_id,group_name,until,profile_id,profile_name')
         .is('cancelled_at', null).gte('until', new Date().toISOString()).order('until'));
     } catch {
       return [];
@@ -193,6 +193,31 @@ export const api = {
   async blockApp(childId, groupName, until) {
     unwrap(await sb.from('app_blocks').insert({ child_id: childId, group_name: groupName, until: until.toISOString() }));
   },
+  // ---------------- block profiles ("Учёба") ----------------
+  /** Empty on servers without block_profiles (before 019). */
+  async listBlockProfiles() {
+    try {
+      return unwrap(await sb.from('block_profiles').select('id,name,groups').order('name'));
+    } catch {
+      return [];
+    }
+  },
+  async saveBlockProfile({ id, name, groups }) {
+    const row = { name: name.trim(), groups, updated_at: new Date().toISOString() };
+    if (id) unwrap(await sb.from('block_profiles').update(row).eq('id', id));
+    else unwrap(await sb.from('block_profiles').insert(row));
+  },
+  async deleteBlockProfile(id) {
+    unwrap(await sb.from('block_profiles').delete().eq('id', id));
+  },
+  /** Blocks every group of the profile for the child until the given time. */
+  async startProfile(childId, profile, until) {
+    if (!profile.groups.length) return;
+    unwrap(await sb.from('app_blocks').insert(profile.groups.map((g) => ({
+      child_id: childId, group_name: g, until: until.toISOString(), profile_id: profile.id, profile_name: profile.name,
+    }))));
+  },
+
   async cancelAppBlocks(ids) {
     if (!ids.length) return;
     unwrap(await sb.from('app_blocks').update({ cancelled_at: new Date().toISOString() }).in('id', ids));

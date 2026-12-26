@@ -1,4 +1,5 @@
-// Blocking an app group for a child for a while (YouTube for 2 hours, Minecraft until tonight).
+// Blocking app groups for a child for a while: one group (YouTube for 2 hours)
+// or a whole profile ("Учёба": YouTube + Minecraft + Roblox until tonight).
 import { h, modal, busy, toast, fmtTime } from '../ui.js';
 
 const OPTIONS = [
@@ -15,34 +16,73 @@ function untilFor(minutes) {
   return d;
 }
 
+const durationButtons = (onPick) => h('div', { class: 'choice-grid', role: 'group', 'aria-label': 'На сколько' },
+  OPTIONS.map((o) => h('button', {
+    class: 'btn ghost',
+    onclick: (e) => busy(e.currentTarget, () => onPick(untilFor(o.minutes))),
+  }, o.label)));
+
 /** Asks for how long and blocks the group; resolves true when a block was created. */
 export function blockAppDialog(api, child, groupName) {
   return modal(`Заблокировать «${groupName}»`, (close) => [
     h('p', { class: 'muted' },
       `${child.name} не сможет открыть «${groupName}» на компьютере: сайт закроется во вкладке (браузер останется), `
       + 'программа закроется. Остальное время работает как обычно.'),
-    h('div', { class: 'choice-grid', role: 'group', 'aria-label': 'На сколько' },
-      OPTIONS.map((o) => h('button', {
-        class: 'btn ghost',
-        onclick: (e) => busy(e.currentTarget, async () => {
-          const until = untilFor(o.minutes);
-          await api.blockApp(child.id, groupName, until);
-          toast(`«${groupName}» заблокировано до ${fmtTime(until)}`, 'ok');
-          close(true);
-        }),
-      }, o.label))),
+    durationButtons(async (until) => {
+      await api.blockApp(child.id, groupName, until);
+      toast(`«${groupName}» заблокировано до ${fmtTime(until)}`, 'ok');
+      close(true);
+    }),
     h('p', { class: 'muted small' }, 'Что входит в «' + groupName + '», задают правила группы (История → Группы приложений).'),
   ]);
 }
 
-/** Red chips "«YouTube» до 19:05 ✕" for a child's active blocks; tap removes the block. */
+/** Picks a profile and a duration and starts it; resolves true when started. */
+export function profileDialog(api, child, profiles) {
+  return modal(`Режим для «${child.name}»`, (close) => {
+    const usable = profiles.filter((p) => p.groups.length);
+    if (!usable.length) {
+      return [
+        h('p', { class: 'muted' }, 'Режимов пока нет. Режим — это набор групп, которые блокируются вместе одним нажатием, например «Учёба»: YouTube, Minecraft, Roblox.'),
+        h('a', { class: 'btn primary block', href: '#/groups', onclick: () => close(false) }, 'Создать режим'),
+      ];
+    }
+    let picked = usable[0];
+    const list = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Режим' });
+    const renderList = () => list.replaceChildren(...usable.map((p) => h('label', { class: `choice${p === picked ? ' selected' : ''}` },
+      h('input', { type: 'radio', name: 'profile', checked: p === picked, onchange: () => { picked = p; renderList(); } }),
+      h('span', {}, h('span', { class: 'strong' }, p.name), h('span', { class: 'muted small block' }, p.groups.join(', '))))));
+    renderList();
+    return [
+      list,
+      h('p', { class: 'muted small' }, 'На сколько включить:'),
+      durationButtons(async (until) => {
+        await api.startProfile(child.id, picked, until);
+        toast(`${child.name}: режим «${picked.name}» до ${fmtTime(until)}`, 'ok');
+        close(true);
+      }),
+      h('a', { class: 'muted small', href: '#/groups', onclick: () => close(false) }, 'Настроить режимы'),
+    ];
+  });
+}
+
+/**
+ * Red chips for a child's active blocks: one per running profile ("Учёба до 12:00 ✕"),
+ * one per single group ("«YouTube» до 19:05 ✕"); tap lifts it.
+ */
 export function blockChips(api, blocks, onChange) {
-  return blocks.map((b) => h('button', {
-    type: 'button', class: 'flag danger flag-btn', 'aria-label': `Снять блокировку «${b.group_name}»`, title: 'Снять блокировку',
+  const chips = new Map();
+  for (const b of blocks) {
+    const key = b.profile_name ? `p:${b.profile_id ?? b.profile_name}:${b.until}` : `g:${b.id}`;
+    if (!chips.has(key)) chips.set(key, { label: b.profile_name ? b.profile_name : `«${b.group_name}»`, profile: !!b.profile_name, until: b.until, ids: [] });
+    chips.get(key).ids.push(b.id);
+  }
+  return [...chips.values()].map((c) => h('button', {
+    type: 'button', class: 'flag danger flag-btn', 'aria-label': `Снять блокировку ${c.label}`, title: 'Снять блокировку',
     onclick: (e) => busy(e.currentTarget, async () => {
-      await api.cancelAppBlocks([b.id]);
-      toast(`«${b.group_name}» снова доступно`, 'ok');
+      await api.cancelAppBlocks(c.ids);
+      toast(c.profile ? `Режим «${c.label}» выключен` : `${c.label} снова доступно`, 'ok');
       await onChange();
     }),
-  }, `«${b.group_name}» до ${fmtTime(b.until)} ✕`));
+  }, `${c.profile ? '⏸ ' : ''}${c.label} до ${fmtTime(c.until)} ✕`));
 }

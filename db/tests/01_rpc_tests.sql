@@ -655,5 +655,28 @@ set role anon;
 select pg_temp.check(device_sync(:'dev1', :'sec1b', '1.6.1', now(), current_date, '[]')->>'update_requested_at' is null, 'old update request expires');
 reset role;
 
+-- ---------------------------------------------------------------------
+-- Block profiles (019)
+-- ---------------------------------------------------------------------
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+insert into parent_control.block_profiles (name, groups) values ('Учёба', '{YouTube,Minecraft}') returning id as prof \gset
+select pg_temp.expect_error($$insert into parent_control.block_profiles (name) values (' учёба ')$$, '23505', 'profile names are unique');
+insert into parent_control.app_blocks (child_id, group_name, until, profile_id, profile_name)
+select '11111111-1111-1111-1111-111111111111', g, now() + interval '1 hour', :'prof', 'Учёба'
+from unnest(array['YouTube','Minecraft']) g;
+select pg_temp.check((select count(*) from parent_control.app_blocks where profile_id = :'prof') = 2, 'profile starts one block per group');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check((select count(*) from parent_control.block_profiles) = 1, 'profiles are shared between adults');
+reset request.jwt.claim.sub;
+reset role;
+set role anon;
+select pg_temp.expect_error($$select count(*) from parent_control.block_profiles$$, '42501', 'PCs cannot read profiles');
+select pg_temp.check(jsonb_array_length(device_sync(:'dev1', :'sec1b', '1.6.2', now(), current_date, '[]')->'app_blocks') >= 2, 'profile blocks reach the PC');
+reset role;
+delete from block_profiles where id = :'prof';
+select pg_temp.check((select count(*) from app_blocks where profile_name = 'Учёба' and profile_id is null) = 2, 'deleting a profile keeps running blocks');
+
 reset role;
 select pg_temp.check(true, 'ALL TESTS PASSED');

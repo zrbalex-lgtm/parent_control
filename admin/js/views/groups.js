@@ -96,7 +96,7 @@ export async function render({ api }) {
   const container = h('div', { class: 'stack' });
 
   async function refresh() {
-    const [rules, ungrouped] = await Promise.all([api.listAppGroups(), api.ungroupedApps(7)]);
+    const [rules, ungrouped, profiles] = await Promise.all([api.listAppGroups(), api.ungroupedApps(7), api.listBlockProfiles()]);
     const names = [...new Set(rules.map((r) => r.group_name))].sort((a, b) => a.localeCompare(b, 'ru'));
 
     const ruleRow = (r) => h('li', { class: 'row' },
@@ -120,7 +120,22 @@ export async function render({ api }) {
         onclick: () => edit({ group_name: suggestName(a), match_field: 'exe', match_type: 'contains', pattern: a.exe }),
       }, 'В группу'));
 
+    const profileCards = profiles.map((p) => h('li', { class: 'card', 'data-profile': p.name },
+      h('div', { class: 'section-head' },
+        h('span', { class: 'strong grow' }, p.name),
+        h('button', { class: 'icon-btn', 'aria-label': `Изменить режим «${p.name}»`, onclick: () => editProfile(p) }, '✎'),
+        h('button', { class: 'icon-btn danger-text', 'aria-label': `Удалить режим «${p.name}»`, onclick: () => removeProfile(p) }, '×')),
+      h('div', { class: 'muted small' }, p.groups.length ? p.groups.join(', ') : 'Группы не выбраны')));
+
+    const profilesSection = h('section', { class: 'stack', 'aria-labelledby': 'profiles-title' },
+      h('h2', { id: 'profiles-title' }, 'Режимы блокировки'),
+      h('p', { class: 'muted small' }, 'Набор групп, которые блокируются вместе одним нажатием: Главная → «Режим» у ребёнка.'),
+      profiles.length ? h('ul', { class: 'list' }, profileCards) : null,
+      h('button', { class: 'btn ghost block', onclick: () => editProfile({ name: '', groups: [] }) }, '+ Новый режим'));
+
     container.replaceChildren(
+      profilesSection,
+      h('h2', {}, 'Группы'),
       h('p', { class: 'muted small' },
         'Группы объединяют программы и сайты в отчётах: например, javaw.exe или окно «Minecraft» → «Minecraft». Первое подходящее правило побеждает.'),
       names.length
@@ -138,6 +153,52 @@ export async function render({ api }) {
         toast('Сохранено', 'ok');
         await refresh();
       }
+    }
+
+    async function editProfile(p) {
+      const saved = await modal(p.id ? 'Режим' : 'Новый режим', (close) => {
+        const name = h('input', { id: 'profile-name', value: p.name, maxlength: '60', required: true, placeholder: 'напр. Учёба', autocomplete: 'off' });
+        const chosen = new Set(p.groups);
+        const err = h('p', { class: 'form-error', role: 'alert' });
+        const boxes = names.length
+          ? h('div', { class: 'checks', role: 'group', 'aria-label': 'Что блокировать' }, names.map((n) => h('label', { class: 'check' },
+              h('input', { type: 'checkbox', checked: chosen.has(n), onchange: (e) => (e.currentTarget.checked ? chosen.add(n) : chosen.delete(n)) }),
+              h('span', {}, n))))
+          : h('p', { class: 'muted' }, 'Сначала создай группы ниже — режим состоит из групп.');
+        const form = h('form', {
+          class: 'stack',
+          onsubmit: (e) => {
+            e.preventDefault();
+            if (!name.value.trim()) { err.textContent = 'Назови режим.'; return; }
+            if (!chosen.size) { err.textContent = 'Выбери хотя бы одну группу.'; return; }
+            busy(e.submitter, async () => {
+              try {
+                await api.saveBlockProfile({ id: p.id, name: name.value, groups: names.filter((n) => chosen.has(n)) });
+                close(true);
+              } catch (ex) {
+                err.textContent = /duplicate|23505/i.test(ex.message || '') ? 'Режим с таким названием уже есть.' : humanError(ex);
+              }
+            });
+          },
+        },
+          h('label', { for: 'profile-name' }, 'Название'), name,
+          h('div', { class: 'muted small' }, 'Что блокировать:'), boxes, err,
+          h('div', { class: 'actions' },
+            h('button', { type: 'button', class: 'btn ghost', onclick: () => close(false) }, 'Отмена'),
+            h('span', { class: 'grow' }),
+            h('button', { type: 'submit', class: 'btn primary' }, 'Сохранить')));
+        return [form];
+      });
+      if (saved) {
+        toast('Режим сохранён', 'ok');
+        await refresh();
+      }
+    }
+
+    async function removeProfile(p) {
+      const ok = await confirmDialog(`Удалить режим «${p.name}»?`, 'Уже включённые блокировки доработают до своего времени.');
+      if (!ok) return;
+      await busy(null, async () => { await api.deleteBlockProfile(p.id); await refresh(); });
     }
 
     async function remove(r) {

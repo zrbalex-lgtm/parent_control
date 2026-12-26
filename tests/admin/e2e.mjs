@@ -427,8 +427,8 @@ await page.getByText('Группа сохранена').waitFor();
 await page.locator('.apps').getByText('Minecraft', { exact: true }).waitFor();
 step('history: app added to a group with preview');
 
-await page.getByRole('link', { name: 'Группы приложений' }).click();
-await page.getByRole('heading', { name: 'Группы приложений' }).waitFor();
+await page.getByRole('link', { name: 'Группы и режимы' }).click();
+await page.getByRole('heading', { name: 'Группы и режимы' }).waitFor();
 await page.locator('[data-group="Minecraft"]').waitFor();
 await page.getByRole('button', { name: 'В группу: Google Chrome' }).click();
 await page.getByLabel('Группа').fill('Браузер');
@@ -442,7 +442,37 @@ await page.getByText('Ошибка в регулярном выражении').
 await page.keyboard.press('Escape');
 if ((await store()).app_groups.length !== 2) fail('two rules stored');
 step('groups: rules, ungrouped list, regex error');
+
+// block profile "Учёба": create on the groups page, start from home, lift
+await page.getByRole('button', { name: '+ Новый режим' }).click();
+await page.getByLabel('Название').fill('Учёба');
+await page.getByRole('dialog').locator('.check', { hasText: 'Minecraft' }).click();
+await page.getByRole('dialog').locator('.check', { hasText: 'Браузер' }).click();
+await page.getByRole('button', { name: 'Сохранить' }).click();
+await page.locator('[data-profile="Учёба"]').getByText('Браузер, Minecraft').waitFor();
 await page.screenshot({ path: `${shots}/17-groups.png`, fullPage: true });
+{
+  const p = (await store()).block_profiles[0];
+  if (!p || p.groups.join() !== 'Браузер,Minecraft') fail('profile stored with groups');
+}
+await page.getByRole('link', { name: /Главная/ }).click();
+{
+  const card = page.locator('[data-child="Миша"]');
+  await card.getByRole('button', { name: 'Режим: Миша' }).click();
+  await page.getByRole('dialog').getByText('Браузер, Minecraft').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: '1 час' }).click();
+  await card.getByRole('button', { name: 'Снять блокировку Учёба' }).waitFor();
+  const rows = (await store()).app_blocks.filter((b) => b.profile_name === 'Учёба' && !b.cancelled_at);
+  if (rows.length !== 2) fail('profile created a block per group');
+  await page.screenshot({ path: `${shots}/17b-profile-on.png`, fullPage: true });
+  await card.getByRole('button', { name: 'Снять блокировку Учёба' }).click();
+  await page.getByText('Режим «Учёба» выключен').waitFor();
+  if ((await store()).app_blocks.some((b) => b.profile_name === 'Учёба' && !b.cancelled_at)) fail('profile lifted as one');
+}
+step('block profile: create, start, lift');
+await page.getByRole('link', { name: /История/ }).click();
+await page.getByRole('link', { name: 'Группы и режимы' }).click();
+await page.getByRole('heading', { name: 'Группы и режимы' }).waitFor();
 
 // ---------- settings: telegram ----------
 await page.getByRole('link', { name: 'Настройки', exact: true }).click();

@@ -1,5 +1,5 @@
 // Home dashboard: pending requests, then one live card per child with quick actions.
-import { blockAppDialog, blockChips } from './appblock.js';
+import { blockAppDialog, blockChips, profileDialog } from './appblock.js';
 import {
   h, busy, toast, avatar, modal, confirmDialog, fmtAgo, fmtTime, fmtMinutes, localDate,
 } from '../ui.js';
@@ -36,8 +36,8 @@ export async function render({ api }) {
 
   async function draw() {
     const today = localDate();
-    const [{ pending, recent }, devices, dash, appBlocks] = await Promise.all([
-      api.listRequests(), api.listDevices(), api.dashboard(today), api.listAppBlocks(),
+    const [{ pending, recent }, devices, dash, appBlocks, profiles] = await Promise.all([
+      api.listRequests(), api.listDevices(), api.dashboard(today), api.listAppBlocks(), api.listBlockProfiles(),
     ]);
     const children = dash?.children || [];
     const childById = new Map(children.map((c) => [c.id, c]));
@@ -222,6 +222,10 @@ export async function render({ api }) {
           }),
         }, accessClosed ? 'Открыть доступ' : 'Закрыть доступ'));
       }
+      actions.push(h('button', {
+        class: 'btn ghost', 'aria-label': `Режим: ${c.name}`,
+        onclick: async () => { if (await profileDialog(api, c, profiles)) await refresh(); },
+      }, 'Режим'));
       actions.push(h('button', { class: 'btn ghost', onclick: () => sendMessage(c) }, 'Сообщение'));
 
       return h('li', { class: 'card child-card', 'data-child': c.name },

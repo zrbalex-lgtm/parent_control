@@ -7,7 +7,7 @@ const ROUTES = {
   schedule: { title: 'Расписание', icon: '◷', load: () => import('./views/schedule.js') },
   security: { title: 'Безопасность', tab: 'Защита', icon: '◈', load: () => import('./views/security.js') },
   // Not in the tab bar: opened from History or from Settings (one-off setup).
-  groups: { title: 'Группы приложений', icon: '', hidden: true, parent: 'history', load: () => import('./views/groups.js') },
+  groups: { title: 'Группы и режимы', icon: '', hidden: true, parent: 'history', load: () => import('./views/groups.js') },
   settings: { title: 'Настройки', icon: '', hidden: true, load: () => import('./views/settings.js') },
   children: { title: 'Дети', icon: '', hidden: true, parent: 'settings', load: () => import('./views/children.js') },
   devices: { title: 'Компьютеры', icon: '', hidden: true, parent: 'settings', load: () => import('./views/devices.js') },

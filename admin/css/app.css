@@ -342,6 +342,9 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .now-app-row { display: flex; align-items: center; gap: 8px; }
 .now-app-row .now-app { min-width: 0; }
 .flag-btn { font: inherit; font-size: .8rem; cursor: pointer; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.check { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.check:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .now-app {
   font-size: .9rem; padding: 8px 10px; border-radius: 10px; background: var(--surface-2);

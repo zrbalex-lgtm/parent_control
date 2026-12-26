@@ -23,6 +23,7 @@ const store = (window.__store = {
   device_logs: [],
   app_blocks: [],
   app_groups: [],
+  block_profiles: [],
   tg_chats: [{ chat_id: -100123, title: 'Семья', linked_by: 'Alexander', linked_at: iso(86400e3), children: null }],
   admins: [{ user_id: 'u1', email: 'admin@pc.home' }],
   known_users: [{ user_id: 'u2', email: 'sister@pc.home' }],
@@ -61,7 +62,7 @@ const ruleMatches = (r, a) => {
 const groupOf = (a) => store.app_groups.filter((r) => r.is_enabled !== false)
   .sort((x, y) => (x.priority ?? 100) - (y.priority ?? 100)).find((r) => ruleMatches(r, a))?.group_name ?? null;
 
-const PK = { tg_chats: ['chat_id'], app_groups: ['id'], commands: ['id'], bonuses: ['id'], settings: ['id'], day_unlocks: ['child_id', 'local_date'], children: ['id'], devices: ['id'], device_accounts: ['id'],
+const PK = { tg_chats: ['chat_id'], app_groups: ['id'], block_profiles: ['id'], commands: ['id'], bonuses: ['id'], settings: ['id'], day_unlocks: ['child_id', 'local_date'], children: ['id'], devices: ['id'], device_accounts: ['id'],
              schedule_weekly: ['child_id', 'weekday'], schedule_overrides: ['child_id', 'local_date'] };
 const TIME_COLS = ['window_from', 'window_to'];
 const toPgTime = (r) => {

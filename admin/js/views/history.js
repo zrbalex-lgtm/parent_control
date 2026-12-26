@@ -63,7 +63,7 @@ export async function render({ api, navigate }) {
   const body = h('div', { class: 'stack' });
   container.append(chips, h('div', { class: 'filter-row' }, periods,
     h('span', { class: 'grow' }),
-    h('a', { class: 'btn ghost small', href: '#/groups' }, 'Группы приложений')), body);
+    h('a', { class: 'btn ghost small', href: '#/groups' }, 'Группы и режимы')), body);
 
   let selectedDay = null; // YYYY-MM-DD or null = whole period
   let period = null;      // last period answer (chart + summary)
