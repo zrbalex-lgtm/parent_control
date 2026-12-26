@@ -51,7 +51,7 @@ export function profileDialog(api, child, profiles) {
     const list = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Режим' });
     const renderList = () => list.replaceChildren(...usable.map((p) => h('label', { class: `choice${p === picked ? ' selected' : ''}` },
       h('input', { type: 'radio', name: 'profile', checked: p === picked, onchange: () => { picked = p; renderList(); } }),
-      h('span', {}, h('span', { class: 'strong' }, p.name), h('span', { class: 'muted small block' }, p.groups.join(', '))))));
+      h('span', {}, h('span', { class: 'strong' }, p.name), h('span', { class: 'muted small block' }, `Закрыто: ${p.groups.join(', ')}`)))));
     renderList();
     return [
       list,

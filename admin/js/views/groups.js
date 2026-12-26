@@ -125,7 +125,7 @@ export async function render({ api }) {
         h('span', { class: 'strong grow' }, p.name),
         h('button', { class: 'icon-btn', 'aria-label': `Изменить режим «${p.name}»`, onclick: () => editProfile(p) }, '✎'),
         h('button', { class: 'icon-btn danger-text', 'aria-label': `Удалить режим «${p.name}»`, onclick: () => removeProfile(p) }, '×')),
-      h('div', { class: 'muted small' }, p.groups.length ? p.groups.join(', ') : 'Группы не выбраны')));
+      h('div', { class: 'muted small' }, p.groups.length ? `Закрыто: ${p.groups.join(', ')}` : 'Группы не выбраны')));
 
     const profilesSection = h('section', { class: 'stack', 'aria-labelledby': 'profiles-title' },
       h('h2', { id: 'profiles-title' }, 'Режимы блокировки'),

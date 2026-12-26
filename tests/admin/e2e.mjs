@@ -449,7 +449,7 @@ await page.getByLabel('Название').fill('Учёба');
 await page.getByRole('dialog').locator('.check', { hasText: 'Minecraft' }).click();
 await page.getByRole('dialog').locator('.check', { hasText: 'Браузер' }).click();
 await page.getByRole('button', { name: 'Сохранить' }).click();
-await page.locator('[data-profile="Учёба"]').getByText('Браузер, Minecraft').waitFor();
+await page.locator('[data-profile="Учёба"]').getByText('Закрыто: Браузер, Minecraft').waitFor();
 await page.screenshot({ path: `${shots}/17-groups.png`, fullPage: true });
 {
   const p = (await store()).block_profiles[0];
@@ -459,7 +459,7 @@ await page.getByRole('link', { name: /Главная/ }).click();
 {
   const card = page.locator('[data-child="Миша"]');
   await card.getByRole('button', { name: 'Режим: Миша' }).click();
-  await page.getByRole('dialog').getByText('Браузер, Minecraft').waitFor();
+  await page.getByRole('dialog').getByText('Закрыто: Браузер, Minecraft').waitFor();
   await page.getByRole('dialog').getByRole('button', { name: '1 час' }).click();
   await card.getByRole('button', { name: 'Снять блокировку Учёба' }).waitFor();
   const rows = (await store()).app_blocks.filter((b) => b.profile_name === 'Учёба' && !b.cancelled_at);
