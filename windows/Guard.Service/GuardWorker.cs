@@ -387,7 +387,7 @@ public sealed class GuardWorker(
             // Only while the child may use the PC: a locked session is sent away anyway.
             Blocks = d.Restricted && d.Lock is null && d.ChildId is { } c ? NullIfEmpty(engine.AppBlocksFor(c, now)) : null,
         };
-        var blocksKey = string.Join(", ", status.Blocks?.Select(b => $"{b.Group} until {b.Until.ToLocalTime():HH:mm}") ?? []);
+        var blocksKey = string.Join(", ", status.Blocks?.Select(b => (b.Until.Year >= 2099 ? $"{b.Group} until switched off" : $"{b.Group} until {b.Until.ToLocalTime():HH:mm}")) ?? []);
         if (d.Restricted && blocksKey != _lastBlocksKey)
         {
             log.LogInformation("App blocks for {Child}: {Blocks}", d.ChildName, blocksKey.Length > 0 ? blocksKey : "none");

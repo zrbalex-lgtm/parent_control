@@ -7,9 +7,16 @@ const OPTIONS = [
   { label: '1 час', minutes: 60 },
   { label: '2 часа', minutes: 120 },
   { label: 'До конца дня', minutes: null },
+  { label: 'Пока не выключу', forever: true },
 ];
 
-function untilFor(minutes) {
+// "Until switched off" is stored as a far-away end, so PCs and the server need nothing new.
+const FOREVER = new Date('2100-01-01T00:00:00Z');
+export const isForever = (until) => new Date(until).getFullYear() >= 2099;
+const untilText = (until) => (isForever(until) ? 'постоянно' : `до ${fmtTime(until)}`);
+
+function untilFor(minutes, forever) {
+  if (forever) return new Date(FOREVER);
   if (minutes != null) return new Date(Date.now() + minutes * 60e3);
   const d = new Date();
   d.setHours(24, 0, 0, 0);
@@ -18,8 +25,8 @@ function untilFor(minutes) {
 
 const durationButtons = (onPick) => h('div', { class: 'choice-grid', role: 'group', 'aria-label': 'На сколько' },
   OPTIONS.map((o) => h('button', {
-    class: 'btn ghost',
-    onclick: (e) => busy(e.currentTarget, () => onPick(untilFor(o.minutes))),
+    class: `btn ghost${o.forever ? ' wide' : ''}`,
+    onclick: (e) => busy(e.currentTarget, () => onPick(untilFor(o.minutes, o.forever))),
   }, o.label)));
 
 /** Asks for how long and blocks the group; resolves true when a block was created. */
@@ -30,7 +37,7 @@ export function blockAppDialog(api, child, groupName) {
       + 'программа закроется. Остальное время работает как обычно.'),
     durationButtons(async (until) => {
       await api.blockApp(child.id, groupName, until);
-      toast(`«${groupName}» заблокировано до ${fmtTime(until)}`, 'ok');
+      toast(`«${groupName}» заблокировано ${untilText(until)}`, 'ok');
       close(true);
     }),
     h('p', { class: 'muted small' }, 'Что входит в «' + groupName + '», задают правила группы (История → Группы приложений).'),
@@ -58,7 +65,7 @@ export function profileDialog(api, child, profiles) {
       h('p', { class: 'muted small' }, 'На сколько включить:'),
       durationButtons(async (until) => {
         await api.startProfile(child.id, picked, until);
-        toast(`${child.name}: режим «${picked.name}» до ${fmtTime(until)}`, 'ok');
+        toast(`${child.name}: режим «${picked.name}» ${isForever(until) ? 'включён, пока не выключишь' : untilText(until)}`, 'ok');
         close(true);
       }),
       h('a', { class: 'muted small', href: '#/groups', onclick: () => close(false) }, 'Настроить режимы'),
@@ -84,5 +91,5 @@ export function blockChips(api, blocks, onChange) {
       toast(c.profile ? `Режим «${c.label}» выключен` : `${c.label} снова доступно`, 'ok');
       await onChange();
     }),
-  }, `${c.profile ? '⏸ ' : ''}${c.label} до ${fmtTime(c.until)} ✕`));
+  }, `${c.profile ? '⏸ ' : ''}${c.label} ${untilText(c.until)} ✕`));
 }

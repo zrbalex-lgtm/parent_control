@@ -467,6 +467,13 @@ await page.getByRole('link', { name: /Главная/ }).click();
   await page.screenshot({ path: `${shots}/17b-profile-on.png`, fullPage: true });
   await card.getByRole('button', { name: 'Снять блокировку Учёба' }).click();
   await page.getByText('Режим «Учёба» выключен').waitFor();
+  // "until switched off": stays on with no end time shown
+  await card.getByRole('button', { name: 'Режим: Миша' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Пока не выключу' }).click();
+  await card.getByText('⏸ Учёба постоянно ✕').waitFor();
+  if (!(await store()).app_blocks.some((b) => b.profile_name === 'Учёба' && !b.cancelled_at && b.until.startsWith('2100'))) fail('profile on until switched off');
+  await card.getByRole('button', { name: 'Снять блокировку Учёба' }).click();
+  await page.getByText('Режим «Учёба» выключен').waitFor();
   if ((await store()).app_blocks.some((b) => b.profile_name === 'Учёба' && !b.cancelled_at)) fail('profile lifted as one');
 }
 step('block profile: create, start, lift');

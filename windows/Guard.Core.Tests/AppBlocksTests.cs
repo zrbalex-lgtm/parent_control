@@ -89,4 +89,11 @@ public class AppBlocksTests
         Assert.Equal("YouTube", b.GroupName);
         Assert.Equal("youtube", Assert.Single(b.Rules).Pattern);
     }
+
+    [Fact]
+    public void Block_until_switched_off_shows_no_time()
+    {
+        Assert.Equal("«Учёба» заблокировано.", Texts.AppBlocked("Учёба", new DateTimeOffset(2100, 1, 1, 1, 0, 0, TimeSpan.FromHours(1))));
+        Assert.Equal("«YouTube» заблокировано до 19:05.", Texts.AppBlocked("YouTube", new DateTimeOffset(2026, 12, 29, 19, 5, 0, TimeSpan.Zero)));
+    }
 }
